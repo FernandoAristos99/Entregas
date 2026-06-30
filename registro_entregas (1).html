@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Registro de Entregas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --surface-2: #1f2436;
+      --border: #2a3050;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59,130,246,0.18);
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --error: #ef4444;
+      --text: #e8ecf4;
+      --muted: #6b7a99;
+      --label: #a0aec0;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .app-header .logo {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .app-header h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px; font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+    .app-header .sub {
+      font-size: 11px; color: var(--muted); margin-top: 1px;
+    }
+    .header-right { margin-left: auto; }
+    .badge {
+      background: var(--accent-glow);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 11px; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Layout ── */
+    .page { max-width: 700px; margin: 0 auto; padding: 28px 16px 60px; }
+
+    /* ── Auto-info banner ── */
+    .auto-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 24px;
+      font-size: 12px; color: var(--muted);
+    }
+    .auto-banner .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); flex-shrink: 0; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .auto-banner strong { color: var(--label); }
+    .auto-banner #ts-display { color: var(--text); font-weight: 500; font-size: 12px; }
+
+    /* ── Section ── */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px; font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── Field ── */
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 12px; font-weight: 600;
+      color: var(--label);
+      margin-bottom: 6px;
+      letter-spacing: 0.2px;
+    }
+    label .req { color: var(--accent); margin-left: 3px; }
+    label .opt { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      -webkit-appearance: none;
+    }
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    input[type="email"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    select { cursor: pointer; }
+    textarea { resize: vertical; min-height: 80px; }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+
+    /* Radio buttons */
+    .radio-group {
+      display: flex; gap: 10px;
+    }
+    .radio-opt {
+      flex: 1;
+      position: relative;
+    }
+    .radio-opt input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .radio-opt label {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      cursor: pointer;
+      font-size: 14px; font-weight: 500;
+      color: var(--muted);
+      transition: all .15s;
+      margin: 0;
+      letter-spacing: 0;
+    }
+    .radio-opt input:checked + label {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+      color: var(--text);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .radio-opt label:hover { border-color: var(--accent); color: var(--text); }
+
+    /* Photo upload */
+    .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .photo-field { }
+    .photo-label { font-size: 12px; font-weight: 600; color: var(--label); margin-bottom: 6px; display: block; }
+    .photo-drop {
+      background: var(--surface-2);
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+      position: relative;
+      min-height: 90px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    }
+    .photo-drop:hover { border-color: var(--accent); background: var(--accent-glow); }
+    .photo-drop input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .photo-drop .icon { font-size: 22px; }
+    .photo-drop .ph-text { font-size: 11px; color: var(--muted); }
+    .photo-drop.has-file { border-color: var(--success); border-style: solid; background: rgba(34,197,94,0.07); }
+    .photo-drop.has-file .icon { font-size: 18px; }
+    .photo-drop .preview-img {
+      width: 100%; max-height: 70px; object-fit: cover;
+      border-radius: 6px; margin-top: 4px;
+    }
+
+    /* Location */
+    .location-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .location-box .loc-text { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .location-box .loc-text.ready { color: var(--text); }
+    .btn-loc {
+      background: var(--accent);
+      border: none; border-radius: var(--radius);
+      color: #fff; font-size: 12px; font-weight: 600;
+      padding: 7px 13px; cursor: pointer;
+      transition: opacity .15s; white-space: nowrap;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-loc:hover { opacity: .85; }
+    .btn-loc:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Submit */
+    .submit-area { margin-top: 28px; }
+    .btn-submit {
+      width: 100%;
+      background: var(--accent);
+      border: none; border-radius: var(--radius);
+      color: #fff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px; font-weight: 700;
+      padding: 14px;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      letter-spacing: 0.2px;
+    }
+    .btn-submit:hover { opacity: .88; }
+    .btn-submit:active { transform: scale(.99); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 20px;
+      font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.5);
+      z-index: 999;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+      max-width: 90vw;
+    }
+    .toast.show { opacity: 1; pointer-events: auto; }
+    .toast.ok { border-color: var(--success); color: var(--success); }
+    .toast.err { border-color: var(--error); color: var(--error); }
+    .toast.loading { border-color: var(--accent); color: var(--accent); }
+
+    /* Error hints */
+    .err-msg { font-size: 11px; color: var(--error); margin-top: 5px; display: none; }
+    .field.invalid input,
+    .field.invalid select,
+    .field.invalid textarea { border-color: var(--error); }
+    .field.invalid .err-msg { display: block; }
+
+    /* ── Config modal ── */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.7);
+      display: flex; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-bg.hidden { display: none; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      width: min(480px, 90vw);
+    }
+    .modal h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 17px; font-weight: 700; margin-bottom: 8px;
+    }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+    .modal input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 13px; padding: 10px 13px;
+      outline: none; font-family: 'Inter', sans-serif;
+      margin-bottom: 12px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .modal input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-save {
+      flex: 1; background: var(--accent); border: none;
+      border-radius: var(--radius); color: #fff;
+      font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 700;
+      padding: 10px; cursor: pointer;
+    }
+    .btn-save:hover { opacity: .88; }
+    .note-box {
+      background: var(--accent-glow); border: 1px solid var(--accent);
+      border-radius: var(--radius); padding: 10px 13px;
+      font-size: 11.5px; color: var(--accent); line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 480px) {
+      .photo-grid { grid-template-columns: 1fr; }
+      .radio-group { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Config Modal -->
+<div class="modal-bg hidden" id="configModal">
+  <div class="modal">
+    <h2>👤 Tu email</h2>
+    <p>Ingresá tu dirección de correo. Se registrará automáticamente en cada entrega. Solo se pide una vez.</p>
+    <input type="email" id="cfgEmail" placeholder="tu@email.com" />
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveConfig()">Guardar y continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="app-header">
+  <div class="logo">🚚</div>
+  <div>
+    <h1>Registro de Entregas</h1>
+    <div class="sub">Formulario de campo — sincroniza con Google Sheets</div>
+  </div>
+  <div class="header-right">
+    <span class="badge" onclick="openConfig()" style="cursor:pointer">⚙️ Config</span>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- Auto banner -->
+  <div class="auto-banner">
+    <div class="dot"></div>
+    <div>
+      <strong>Marca temporal:</strong>&nbsp;
+      <span id="ts-display">—</span>
+      &nbsp;·&nbsp;
+      <strong>Email:</strong>&nbsp;
+      <span id="email-display">—</span>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div id="mainForm">
+
+    <!-- Área y tipo -->
+    <div class="section">
+      <div class="section-title">Asignación</div>
+
+      <div class="field" id="f-area">
+        <label for="area">Área<span class="req">*</span></label>
+        <select id="area">
+          <option value="">— Seleccioná un área —</option>
+          <option>CORDOBA</option>
+          <option>JUJUY</option>
+          <option>CATAMARCA</option>
+          <option>NORTE INTERIOR</option>
+          <option>NORTE CENTRO</option>
+          <option>TUCUMAN INTERIOR</option>
+          <option>TUCUMAN CAPITAL</option>
+          <option>SANTIAGO DEL ESTERO</option>
+          <option>CENTRAL</option>
+          <option>SALTA</option>
+          <option>LA RIOJA</option>
+        </select>
+        <div class="err-msg">Seleccioná un área.</div>
+      </div>
+
+      <div class="field" id="f-tipo">
+        <label>Tipo de entrega<span class="req">*</span></label>
+        <div class="radio-group">
+          <div class="radio-opt">
+            <input type="radio" name="tipo" id="tipo-local" value="Local" />
+            <label for="tipo-local">🏪 Local</label>
+          </div>
+          <div class="radio-opt">
+            <input type="radio" name="tipo" id="tipo-logistica" value="Logística" />
+            <label for="tipo-logistica">🚛 Logística</label>
+          </div>
+        </div>
+        <div class="err-msg" id="tipo-err">Seleccioná el tipo de entrega.</div>
+      </div>
+    </div>
+
+    <!-- Cliente -->
+    <div class="section">
+      <div class="section-title">Datos del cliente</div>
+
+      <div class="field" id="f-numcli">
+        <label for="numcli">Número de cliente<span class="req">*</span></label>
+        <input type="number" id="numcli" placeholder="Ej: 100234" min="1" />
+        <div class="err-msg">Ingresá un número de cliente válido.</div>
+      </div>
+
+      <div class="field" id="f-nombre">
+        <label for="nombre">Apellido y nombre<span class="req">*</span></label>
+        <input type="text" id="nombre" placeholder="Ej: García, Juan Carlos" pattern="[A-Za-záéíóúÁÉÍÓÚüÜñÑ ,.\-]+" />
+        <div class="err-msg">Solo se permiten letras y espacios.</div>
+      </div>
+    </div>
+
+    <!-- Fotos de documentación -->
+    <div class="section">
+      <div class="section-title">Fotos de documentación</div>
+      <div class="photo-grid">
+        <div class="photo-field">
+          <span class="photo-label">📄 Remito<span class="req">*</span></span>
+          <div class="photo-drop" id="drop-remito">
+            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'drop-remito','prev-remito')" id="file-remito" />
+            <div class="icon">📷</div>
+            <div class="ph-text">Foto del remito</div>
+            <img class="preview-img" id="prev-remito" style="display:none" />
+          </div>
+        </div>
+        <div class="photo-field">
+          <span class="photo-label">🧾 NP / Flete<span class="req">*</span></span>
+          <div class="photo-drop" id="drop-flete">
+            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'drop-flete','prev-flete')" id="file-flete" />
+            <div class="icon">📷</div>
+            <div class="ph-text">Foto NP / flete</div>
+            <img class="preview-img" id="prev-flete" style="display:none" />
+          </div>
+        </div>
+        <div class="photo-field">
+          <span class="photo-label">📍 Ubicación<span class="req">*</span></span>
+          <div class="photo-drop" id="drop-ubicacion">
+            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'drop-ubicacion','prev-ubicacion')" id="file-ubicacion" />
+            <div class="icon">📷</div>
+            <div class="ph-text">Foto de ubicación</div>
+            <img class="preview-img" id="prev-ubicacion" style="display:none" />
+          </div>
+        </div>
+        <div class="photo-field">
+          <span class="photo-label">📦 Producto<span class="req">*</span></span>
+          <div class="photo-drop" id="drop-producto">
+            <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'drop-producto','prev-producto')" id="file-producto" />
+            <div class="icon">📷</div>
+            <div class="ph-text">Foto del producto</div>
+            <img class="preview-img" id="prev-producto" style="display:none" />
+          </div>
+        </div>
+      </div>
+      <div class="err-msg" id="foto-err" style="display:none; margin-top:8px;">Cargá todas las fotos requeridas.</div>
+    </div>
+
+    <!-- Ubicación GPS -->
+    <div class="section">
+      <div class="section-title">Ubicación de entrega</div>
+      <div class="field" id="f-gps">
+        <label>Coordenadas GPS<span class="req">*</span></label>
+        <div class="location-box">
+          <div class="loc-text" id="loc-text">Sin ubicación capturada aún.</div>
+          <button class="btn-loc" onclick="getLocation()" id="btn-loc">📍 Obtener</button>
+        </div>
+        <input type="hidden" id="gps-lat" />
+        <input type="hidden" id="gps-lng" />
+        <input type="hidden" id="gps-val" />
+        <div class="err-msg" id="gps-err">Capturá la ubicación GPS.</div>
+      </div>
+    </div>
+
+    <!-- Observaciones -->
+    <div class="section">
+      <div class="section-title">Observaciones</div>
+      <div class="field">
+        <label for="obs">Observaciones de la entrega<span class="req">*</span></label>
+        <textarea id="obs" placeholder="Descripción de la entrega, novedades, referencias del lugar…"></textarea>
+      </div>
+    </div>
+
+    <!-- Comprobantes (opcional) -->
+    <div class="section">
+      <div class="section-title">Comprobantes de pago</div>
+      <div class="photo-field">
+        <span class="photo-label">💳 Fotos de comprobantes <span class="opt">(opcional)</span></span>
+        <div class="photo-drop" id="drop-pago">
+          <input type="file" accept="image/*" capture="environment" onchange="handlePhoto(this,'drop-pago','prev-pago')" id="file-pago" />
+          <div class="icon">📷</div>
+          <div class="ph-text">Ticket / transferencia / recibo</div>
+          <img class="preview-img" id="prev-pago" style="display:none" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-area">
+      <button class="btn-submit" id="btnSubmit" onclick="submitForm()">
+        Registrar entrega →
+      </button>
+    </div>
+
+  </div><!-- /mainForm -->
+
+</div><!-- /page -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── CONFIG ──────────────────────────────────────────────────
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwgCjGxf6-MX-rLwLVpI9jo49iqxlPL8A7z9lUFMH2xJufWtGyZcX9evdDhLYLtp8hljw/exec';
+  const LS_EMAIL   = 'reg_entregas_email';
+
+  function openConfig() { document.getElementById('configModal').classList.remove('hidden'); }
+
+  function saveConfig() {
+    const email = document.getElementById('cfgEmail').value.trim();
+    if (!email) { alert('Ingresá tu email.'); return; }
+    localStorage.setItem(LS_EMAIL, email);
+    document.getElementById('configModal').classList.add('hidden');
+    document.getElementById('email-display').textContent = email;
+    showToast('✅ Email guardado', 'ok');
+  }
+
+  function getConfig() {
+    return {
+      url:   SCRIPT_URL,
+      email: localStorage.getItem(LS_EMAIL) || ''
+    };
+  }
+
+  // ── INIT ────────────────────────────────────────────────────
+  window.addEventListener('DOMContentLoaded', () => {
+    const email = localStorage.getItem(LS_EMAIL) || '';
+    if (!email) {
+      document.getElementById('configModal').classList.remove('hidden');
+    } else {
+      document.getElementById('configModal').classList.add('hidden');
+      document.getElementById('cfgEmail').value = email;
+      document.getElementById('email-display').textContent = email;
+    }
+    tickTimestamp();
+    setInterval(tickTimestamp, 1000);
+  });
+
+  function tickTimestamp() {
+    const now = new Date();
+    document.getElementById('ts-display').textContent = now.toLocaleString('es-AR', {
+      day:'2-digit', month:'2-digit', year:'numeric',
+      hour:'2-digit', minute:'2-digit', second:'2-digit'
+    });
+  }
+
+  // ── PHOTOS ──────────────────────────────────────────────────
+  const photoData = {}; // { key: base64 }
+
+  function handlePhoto(input, dropId, prevId) {
+    const file = input.files[0];
+    if (!file) return;
+    const drop = document.getElementById(dropId);
+    const prev = document.getElementById(prevId);
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      const b64 = e.target.result;
+      photoData[dropId] = b64;
+      prev.src = b64;
+      prev.style.display = 'block';
+      drop.classList.add('has-file');
+      drop.querySelector('.icon').textContent = '✅';
+      drop.querySelector('.ph-text').textContent = file.name.length > 20
+        ? file.name.slice(0,18)+'…' : file.name;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── LOCATION ────────────────────────────────────────────────
+  function getLocation() {
+    if (!navigator.geolocation) {
+      showToast('❌ Geolocalización no soportada', 'err'); return;
+    }
+    const btn = document.getElementById('btn-loc');
+    btn.textContent = '⏳'; btn.disabled = true;
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy);
+        document.getElementById('gps-lat').value = lat;
+        document.getElementById('gps-lng').value = lng;
+        document.getElementById('gps-val').value = `${lat}, ${lng}`;
+        const txt = document.getElementById('loc-text');
+        txt.textContent = `📍 ${lat}, ${lng} (±${acc}m)`;
+        txt.classList.add('ready');
+        btn.textContent = '🔄 Actualizar'; btn.disabled = false;
+        // clear error
+        document.getElementById('f-gps').classList.remove('invalid');
+        document.getElementById('gps-err').style.display = 'none';
+      },
+      err => {
+        showToast('❌ No se pudo obtener la ubicación: ' + err.message, 'err');
+        btn.textContent = '📍 Obtener'; btn.disabled = false;
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  }
+
+  // ── VALIDATION ──────────────────────────────────────────────
+  function validate() {
+    let ok = true;
+
+    function chk(fieldId, inputId, cond) {
+      const f = document.getElementById(fieldId);
+      const el = document.getElementById(inputId);
+      const val = el ? el.value.trim() : '';
+      const pass = cond !== undefined ? cond : val !== '';
+      f.classList.toggle('invalid', !pass);
+      if (!pass) ok = false;
+    }
+
+    chk('f-area',   'area');
+    chk('f-numcli', 'numcli', document.getElementById('numcli').value.trim() !== '' && Number(document.getElementById('numcli').value) > 0);
+
+    // nombre — only text
+    const nombreVal = document.getElementById('nombre').value.trim();
+    const nombreOk = nombreVal !== '' && /^[A-Za-záéíóúÁÉÍÓÚüÜñÑ ,.\-]+$/.test(nombreVal);
+    document.getElementById('f-nombre').classList.toggle('invalid', !nombreOk);
+    if (!nombreOk) ok = false;
+
+    // tipo radio
+    const tipoVal = document.querySelector('input[name="tipo"]:checked');
+    const tipoErr = document.getElementById('tipo-err');
+    document.getElementById('f-tipo').classList.toggle('invalid', !tipoVal);
+    tipoErr.style.display = tipoVal ? 'none' : 'block';
+    if (!tipoVal) ok = false;
+
+    // required photos
+    const reqPhotos = ['drop-remito','drop-flete','drop-ubicacion','drop-producto'];
+    const missingPhotos = reqPhotos.some(k => !photoData[k]);
+    document.getElementById('foto-err').style.display = missingPhotos ? 'block' : 'none';
+    if (missingPhotos) ok = false;
+
+    // GPS
+    const gpsOk = document.getElementById('gps-val').value.trim() !== '';
+    document.getElementById('f-gps').classList.toggle('invalid', !gpsOk);
+    document.getElementById('gps-err').style.display = gpsOk ? 'none' : 'block';
+    if (!gpsOk) ok = false;
+
+    // observaciones
+    const obsVal = document.getElementById('obs').value.trim();
+    // (no field wrapper with id for obs, just basic)
+    if (!obsVal) {
+      document.getElementById('obs').style.borderColor = 'var(--error)';
+      ok = false;
+    } else {
+      document.getElementById('obs').style.borderColor = '';
+    }
+
+    return ok;
+  }
+
+  // ── SUBMIT ──────────────────────────────────────────────────
+  async function submitForm() {
+    if (!validate()) {
+      showToast('⚠️ Revisá los campos obligatorios', 'err');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const cfg = getConfig();
+    if (!cfg.url) {
+      openConfig();
+      showToast('⚠️ Configurá la URL del script primero', 'err');
+      return;
+    }
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = '⏳ Enviando…';
+    showToast('⏳ Enviando datos…', 'loading');
+
+    const now = new Date();
+    const timestamp = now.toLocaleString('es-AR', {
+      day:'2-digit', month:'2-digit', year:'numeric',
+      hour:'2-digit', minute:'2-digit', second:'2-digit'
+    });
+
+    const payload = {
+      timestamp,
+      email:     cfg.email,
+      area:      document.getElementById('area').value,
+      tipo:      document.querySelector('input[name="tipo"]:checked')?.value || '',
+      numcli:    document.getElementById('numcli').value,
+      nombre:    document.getElementById('nombre').value.trim(),
+      gps:       document.getElementById('gps-val').value,
+      obs:       document.getElementById('obs').value.trim(),
+      // photos as base64
+      fotoRemito:    photoData['drop-remito']    || '',
+      fotoFlete:     photoData['drop-flete']     || '',
+      fotoUbicacion: photoData['drop-ubicacion'] || '',
+      fotoProducto:  photoData['drop-producto']  || '',
+      fotoPago:      photoData['drop-pago']      || '',
+    };
+
+    try {
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const text = await res.text();
+
+      if (res.ok && (text.includes('OK') || text.includes('ok') || text.includes('success'))) {
+        showToast('✅ Entrega registrada correctamente', 'ok', 5000);
+        btn.textContent = '✅ Registrado';
+        setTimeout(() => resetForm(), 3000);
+      } else {
+        throw new Error(text || 'Respuesta inesperada del servidor.');
+      }
+    } catch (e) {
+      showToast('❌ Error al enviar: ' + e.message, 'err', 6000);
+      btn.disabled = false;
+      btn.textContent = 'Registrar entrega →';
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('area').value = '';
+    document.querySelectorAll('input[name="tipo"]').forEach(r => r.checked = false);
+    document.getElementById('numcli').value = '';
+    document.getElementById('nombre').value = '';
+    document.getElementById('obs').value = '';
+    document.getElementById('gps-val').value = '';
+    document.getElementById('gps-lat').value = '';
+    document.getElementById('gps-lng').value = '';
+    document.getElementById('loc-text').textContent = 'Sin ubicación capturada aún.';
+    document.getElementById('loc-text').classList.remove('ready');
+
+    const drops = ['drop-remito','drop-flete','drop-ubicacion','drop-producto','drop-pago'];
+    const prevs = ['prev-remito','prev-flete','prev-ubicacion','prev-producto','prev-pago'];
+    const files = ['file-remito','file-flete','file-ubicacion','file-producto','file-pago'];
+    drops.forEach((d,i) => {
+      delete photoData[d];
+      const drop = document.getElementById(d);
+      drop.classList.remove('has-file');
+      drop.querySelector('.icon').textContent = '📷';
+      drop.querySelector('.ph-text').textContent = drop.querySelector('.ph-text').textContent.includes('Ticket')
+        ? 'Ticket / transferencia / recibo' : 'Toca para agregar foto';
+      const prev = document.getElementById(prevs[i]);
+      if (prev) { prev.src = ''; prev.style.display = 'none'; }
+      const fi = document.getElementById(files[i]);
+      if (fi) fi.value = '';
+    });
+    document.querySelectorAll('.field.invalid').forEach(f => f.classList.remove('invalid'));
+    document.getElementById('foto-err').style.display = 'none';
+    document.getElementById('obs').style.borderColor = '';
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = false;
+    btn.textContent = 'Registrar entrega →';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── TOAST ───────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type='ok', duration=3500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+  }
+</script>
+</body>
+</html>
